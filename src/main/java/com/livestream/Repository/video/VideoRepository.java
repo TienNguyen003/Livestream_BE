@@ -20,7 +20,7 @@ public interface VideoRepository extends JpaRepository<Video, Integer> {
     @Query("SELECT v FROM Video v WHERE LOWER(v.title) LIKE LOWER(CONCAT('%', :keyword, '%')) OR LOWER(v.description) LIKE LOWER(CONCAT('%', :keyword, '%'))")
     Page<Video> searchVideos(@Param("keyword") String keyword, Pageable pageable);
 
-    @Query("SELECT v FROM Video v WHERE v.uploadedAt >= :cutoffDate " +
+    @Query("SELECT v FROM Video v WHERE v.uploadedAt >= :cutoffDate AND v.views > 0 " +
             "ORDER BY (v.views / (TIMESTAMPDIFF(HOUR, v.uploadedAt, CURRENT_TIMESTAMP) + 2.0)) DESC")
     Page<Video> findTrendingVideos(@Param("cutoffDate") LocalDateTime cutoffDate, Pageable pageable);
 
