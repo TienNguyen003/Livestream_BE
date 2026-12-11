@@ -11,6 +11,8 @@ import java.util.List;
 public interface UserChatMetaRepository extends JpaRepository<UserChatMeta, Integer> {
     UserChatMeta findByChatIdAndUserId(long chatId, String userId);
 
+    UserChatMeta findByChatIdAndUserIdAndChatType(long chatId, String userId, int chatType);
+
     @Query("SELECT r FROM UserChatMeta r WHERE " +
             "(:userId IS NULL OR r.userId = :userId) AND " +
             "(:chatType IS NULL OR r.chatType = :chatType) AND " +

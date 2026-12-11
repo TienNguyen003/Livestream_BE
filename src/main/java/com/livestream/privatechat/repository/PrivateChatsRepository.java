@@ -14,7 +14,7 @@ public interface PrivateChatsRepository extends JpaRepository<PrivateChats, Inte
     @Query("SELECT r FROM PrivateChats r WHERE " +
             "(r.userOneId.id = :userId OR r.userTwoId.id = :userId) AND " +
             "(:status IS NULL OR r.status = :status)")
-    List<PrivateChats> findByUserId(int userId, int status);
+    List<PrivateChats> findByUserId(int userId, Integer status);
 
     @Query("SELECT r FROM PrivateChats r WHERE " +
             "((r.userOneId.id = :userOneId AND r.userTwoId.id = :userTwoId) OR " +

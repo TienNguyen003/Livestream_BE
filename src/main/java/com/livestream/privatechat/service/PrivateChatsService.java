@@ -71,7 +71,7 @@ public class PrivateChatsService {
         return toResponse(chat);
     }
 
-    public List<PrivateChatsResponse> get(int idUser, int status) {
+    public List<PrivateChatsResponse> get(int idUser, Integer status) {
         return chatRepository.findByUserId(idUser, status)
                 .stream()
                 .map(this::toResponse)

@@ -22,7 +22,9 @@ public class UserChatMetaService {
     UserChatMetaMapper metaMapper;
 
     public UserChatMetaResponse create(UserChatMetaRequest request) {
-        UserChatMeta chatMeta = metaRepository.findByChatIdAndUserId(request.getChatId(), request.getUserId());
+        UserChatMeta chatMeta = request.getChatType() != null
+                ? metaRepository.findByChatIdAndUserIdAndChatType(request.getChatId(), request.getUserId(), request.getChatType())
+                : metaRepository.findByChatIdAndUserId(request.getChatId(), request.getUserId());
 
         boolean hasLastSeenAt = request.getLastSeenAt() != null;
         boolean hasLastTimeMessage = request.getLastTimeMessage() != null;

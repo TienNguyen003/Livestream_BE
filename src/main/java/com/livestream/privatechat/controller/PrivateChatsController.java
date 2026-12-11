@@ -34,7 +34,8 @@ public class PrivateChatsController {
     }
 
     @GetMapping("/by")
-    ApiResponse<List<PrivateChatsResponse>> getBy(@RequestParam int status, @RequestParam("idUser") int idUser) {
+    ApiResponse<List<PrivateChatsResponse>> getBy(@RequestParam(required = false) Integer status,
+            @RequestParam("idUser") int idUser) {
         return ApiResponse.<List<PrivateChatsResponse>>builder()
                 .result(chatService.get(idUser, status))
                 .build();
