@@ -20,5 +20,6 @@ public class UserSessionRequest {
 
     LocalDateTime logoutAt;
 
-    int isLoggedIn;
+    @Builder.Default
+    Integer isLoggedIn = 0;
 }

@@ -1,5 +1,6 @@
 package com.livestream.privatechat.dto.response;
 
+import com.livestream.chatmessage.dto.response.ChatMessagesResponse;
 import com.livestream.user.entity.Users;
 import lombok.*;
 import lombok.experimental.FieldDefaults;
@@ -25,4 +26,6 @@ public class PrivateChatsResponse {
     int isPinned;
 
     int status;
+
+    ChatMessagesResponse lastMessage;
 }

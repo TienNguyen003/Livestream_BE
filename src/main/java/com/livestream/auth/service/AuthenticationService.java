@@ -2,6 +2,7 @@ package com.livestream.auth.service;
 
 import java.text.ParseException;
 import java.time.Instant;
+import java.time.LocalDateTime;
 import java.time.temporal.ChronoUnit;
 import java.util.Date;
 import java.util.StringJoiner;
@@ -24,6 +25,8 @@ import com.livestream.common.exception.AppException;
 import com.livestream.common.exception.ErrorCode;
 import com.livestream.auth.repository.TokenRepository;
 import com.livestream.user.repository.UserRepository;
+import com.livestream.usersession.dto.request.UserSessionRequest;
+import com.livestream.usersession.service.UserSessionService;
 import com.nimbusds.jose.JOSEException;
 import com.nimbusds.jose.JWSAlgorithm;
 import com.nimbusds.jose.JWSHeader;
@@ -47,6 +50,7 @@ public class AuthenticationService {
     private static final Logger log = LoggerFactory.getLogger(AuthenticationService.class);
     UserRepository userRepository;
     TokenRepository tokenRepository;
+    UserSessionService userSessionService;
 
     @NonFinal
     @Value("${jwt.signerKey}")
@@ -89,6 +93,14 @@ public class AuthenticationService {
             throw new AppException(ErrorCode.USER_NOT_ACTIVE);
 
         var token = generateToken(user);
+
+        userSessionService.createUser(UserSessionRequest.builder()
+                .userId(String.valueOf(user.getId()))
+                .loginAt(LocalDateTime.now())
+                .logoutAt(null)
+                .isLoggedIn(1)
+                .build());
+
         return AuthenticationResponse.builder()
                 .token(token)
                 .authentication(true)
@@ -106,6 +118,23 @@ public class AuthenticationService {
                 .expT(expT)
                 .build();
         tokenRepository.save(invalidateToken);
+
+        Object userIdClaim = signToken.getJWTClaimsSet().getClaim("id");
+        String userId = userIdClaim != null ? String.valueOf(userIdClaim) : null;
+        if (userId == null) {
+            String username = signToken.getJWTClaimsSet().getSubject();
+            userId = userRepository.findByUsername(username)
+                    .map(user -> String.valueOf(user.getId()))
+                    .orElse(null);
+        }
+
+        if (userId != null) {
+            userSessionService.createUser(UserSessionRequest.builder()
+                    .userId(userId)
+                    .logoutAt(LocalDateTime.now())
+                    .isLoggedIn(0)
+                    .build());
+        }
     }
 
     private SignedJWT verifyToken(String token, boolean isRefresh) throws JOSEException, ParseException {

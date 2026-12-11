@@ -130,9 +130,12 @@ public enum ErrorCode {
 
 	// private chat
 	PRIVATE_CHAT_NOT_FOUND(504, "Không tìm thấy cuộc trò chuyện.", HttpStatus.NOT_FOUND),
+	PRIVATE_CHAT_SELF(400, "Không thể tạo cuộc trò chuyện với chính mình.", HttpStatus.BAD_REQUEST),
 	CHAT_META_NOT_FOUND(504, "Không tìm thấy thông tin chat.", HttpStatus.NOT_FOUND),
 	USER_SESSION_NOT_FOUND(504, "Không tìm thấy phiên người dùng.", HttpStatus.NOT_FOUND),
 	CHAT_MESSAGE_NOT_FOUND(504, "Không tìm thấy tin nhắn.", HttpStatus.NOT_FOUND),
+	GROUP_CHAT_NOT_FOUND(504, "Không tìm thấy nhóm chat.", HttpStatus.NOT_FOUND),
+	GROUP_MEMBER_NOT_FOUND(504, "Không tìm thấy thành viên nhóm.", HttpStatus.NOT_FOUND),
 
 	;
 

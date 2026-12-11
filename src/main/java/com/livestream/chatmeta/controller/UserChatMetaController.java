@@ -38,15 +38,33 @@ public class UserChatMetaController {
     }
 
     @GetMapping("/by")
-    ApiResponse<List<UserChatMetaResponse>> getBy(@RequestParam long chatId, @RequestParam String userId, @RequestParam int chatType) {
+    ApiResponse<List<UserChatMetaResponse>> getBy(@RequestParam(required = false) Long chatId,
+            @RequestParam(required = false) String userId,
+            @RequestParam(required = false) Integer chatType) {
         return ApiResponse.<List<UserChatMetaResponse>>builder()
                 .result(metaService.get(chatId, userId, chatType))
                 .build();
     }
 
     @PutMapping()
-    ApiResponse<String> updateChatMeta(@RequestBody @Valid UserChatMetaRequest request, @RequestParam int id) {
-        metaService.update(request, id);
+    ApiResponse<String> updateChatMeta(@RequestBody @Valid UserChatMetaRequest request,
+            @RequestParam(required = false) String id) {
+        Integer parsedId = null;
+        if (id != null && !id.isBlank() && !"undefined".equalsIgnoreCase(id) && !"null".equalsIgnoreCase(id)) {
+            try {
+                parsedId = Integer.parseInt(id);
+            } catch (NumberFormatException ignored) {
+                parsedId = null;
+            }
+        }
+
+        if (parsedId != null) {
+            metaService.update(request, parsedId);
+        } else {
+            // FE sometimes calls PUT without a valid meta id; upsert by chatId + userId.
+            metaService.create(request);
+        }
+
         messagingTemplate.convertAndSend("/topic/chat-meta", "tien");
         return ApiResponse.<String>builder()
                 .result("Update success")

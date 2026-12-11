@@ -23,9 +23,12 @@ public class UserChatMetaRequest {
 
     LocalDateTime lastTimeMessage;
 
-    int unreadCount;
+    @Builder.Default
+    Integer unreadCount = 0;
 
-    int chatType;
+    @Builder.Default
+    Integer chatType = 0;
 
-    int isMuted;
+    @Builder.Default
+    Integer isMuted = 0;
 }

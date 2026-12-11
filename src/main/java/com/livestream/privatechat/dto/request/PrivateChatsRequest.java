@@ -19,7 +19,9 @@ public class PrivateChatsRequest {
 
     LocalDateTime updatedAt;
 
-    int isPinned;
+    @Builder.Default
+    Integer isPinned = 0;
 
-    int status;
+    @Builder.Default
+    Integer status = 1;
 }
