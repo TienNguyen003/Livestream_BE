@@ -1,5 +1,7 @@
 package com.livestream.privatechat.service;
 
+import com.livestream.call.entity.CallHistory;
+import com.livestream.call.repository.CallHistoryRepository;
 import com.livestream.chatmessage.dto.response.ChatMessagesResponse;
 import com.livestream.chatmessage.entity.ChatMessages;
 import com.livestream.chatmessage.mapper.ChatMessagesMapper;
@@ -30,6 +32,7 @@ public class PrivateChatsService {
     UserRepository userRepository;
     ChatMessagesRepository chatMessagesRepository;
     ChatMessagesMapper chatMessagesMapper;
+    CallHistoryRepository callHistoryRepository;
 
     public PrivateChatsResponse create(PrivateChatsRequest request) {
         Users userOne = resolveUser(request.getUserOneId());
@@ -120,8 +123,10 @@ public class PrivateChatsService {
         ChatMessages last = chatMessagesRepository
                 .findTopByChatIdAndChatTypeAndStatusOrderBySentAtDesc(chat.getId(), 0, 1)
                 .orElse(null);
+        ChatMessagesResponse lastMessage = null;
+        LocalDateTime lastMessageTime = null;
         if (last != null) {
-            ChatMessagesResponse lastMessage = chatMessagesMapper.toChatMessagesResponse(last);
+            lastMessage = chatMessagesMapper.toChatMessagesResponse(last);
             if (last.getSenderId() != null && !last.getSenderId().isBlank()) {
                 try {
                     int senderId = Integer.parseInt(last.getSenderId().trim());
@@ -129,8 +134,54 @@ public class PrivateChatsService {
                 } catch (NumberFormatException ignored) {
                 }
             }
-            response.setLastMessage(lastMessage);
+            lastMessageTime = last.getSentAt();
         }
+
+        CallHistory lastCall = callHistoryRepository
+                .findByChat(chat.getId(), 0, org.springframework.data.domain.PageRequest.of(0, 1))
+                .stream()
+                .findFirst()
+                .orElse(null);
+        if (lastCall != null) {
+            LocalDateTime callTime = lastCall.getStartedAt();
+            if (callTime != null && (lastMessageTime == null || callTime.isAfter(lastMessageTime))) {
+                lastMessage = toCallLastMessage(chat.getId(), lastCall);
+            }
+        }
+
+        response.setLastMessage(lastMessage);
         return response;
+    }
+
+    private ChatMessagesResponse toCallLastMessage(int chatId, CallHistory call) {
+        String label = call.isVideo() ? "Cuộc gọi video" : "Cuộc gọi thoại";
+        String status = call.getStatus() != null ? call.getStatus() : "";
+        String text = switch (status) {
+            case "MISSED" -> label + " nhỡ";
+            case "REJECTED" -> label + " bị từ chối";
+            case "BUSY" -> label + " bận";
+            case "CANCELLED" -> label + " đã hủy";
+            case "ENDED" -> label;
+            case "ACCEPTED" -> label + " đang diễn ra";
+            case "RINGING" -> label + " đang gọi";
+            default -> label;
+        };
+
+        Users sender = call.getCaller();
+        return ChatMessagesResponse.builder()
+                .id(0)
+                .chatId(chatId)
+                .senderId(sender != null ? String.valueOf(sender.getId()) : null)
+                .sender(sender)
+                .messageText(text)
+                .sentAt(call.getStartedAt())
+                .updatedAt(call.getEndedAt() != null ? call.getEndedAt() : call.getStartedAt())
+                .chatType(0)
+                .type(99) // synthetic call message for UI
+                .isForward(0)
+                .receiver_id(call.getCallee() != null ? call.getCallee().getId() : 0)
+                .isPined(0)
+                .status(1)
+                .build();
     }
 }
