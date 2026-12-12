@@ -1,14 +1,9 @@
 package com.livestream.common.exception;
 
-import lombok.Getter;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
-import com.livestream.clip.entity.Clip;
-import com.livestream.livestream.entity.Livestream;
-import com.livestream.playlist.entity.Playlist;
-import com.livestream.reaction.entity.Reaction;
-import com.livestream.tag.entity.Tag;
-import com.livestream.video.entity.Video;
+
+import lombok.Getter;
 
 @Getter
 public enum ErrorCode {

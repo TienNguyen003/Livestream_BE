@@ -10,15 +10,14 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
-import com.livestream.common.response.ApiResponse;
 import com.livestream.analytics.dto.response.AnalyticsResponse;
 import com.livestream.analytics.dto.response.DashboardResponse;
 import com.livestream.analytics.service.AnalyticsService;
+import com.livestream.common.response.ApiResponse;
 
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
-import com.livestream.analytics.dto.response.StreamStatsResponse;
 
 @RestController
 @RequestMapping("${api.prefix}analytics")

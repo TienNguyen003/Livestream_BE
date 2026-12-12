@@ -2,6 +2,7 @@ package com.livestream.common.websocket;
 
 import com.livestream.call.service.CallHistoryService;
 import com.livestream.chat.service.ChatService;
+import com.livestream.groupchat.repository.GroupMembersRepository;
 import com.livestream.livestream.repository.LivestreamRepository;
 import com.livestream.user.repository.UserRepository;
 import lombok.AccessLevel;
@@ -29,6 +30,7 @@ public class WebSocketController {
     com.livestream.user.repository.UserRepository userRepository;
     com.livestream.livestream.repository.LivestreamRepository livestreamRepository;
     CallHistoryService callHistoryService;
+    GroupMembersRepository groupMembersRepository;
 
     /**
      * Nhan tin nhan chat tu client, luu vao DB va broadcast lai cho ca room.
@@ -181,6 +183,60 @@ public class WebSocketController {
         }
 
         messagingTemplate.convertAndSend("/topic/signal/" + targetId, (Object) message);
+    }
+
+    /**
+     * Group call signaling (basic fan-out).
+     * FE send: /app/signal/group/{groupId}
+     * Server forwards to each member's /topic/signal/{memberId} (except sender).
+     */
+    @MessageMapping("/signal/group/{groupId}")
+    public void groupSignal(@DestinationVariable int groupId,
+                            @Payload Map<String, Object> payload,
+                            Principal principal) {
+        if (payload == null) {
+            return;
+        }
+
+        Map<String, Object> message = new HashMap<>(payload);
+        message.put("groupId", groupId);
+        message.put("chatType", 1);
+        message.put("chatId", groupId);
+
+        final Integer[] senderIdHolder = new Integer[1];
+        if (principal != null && principal.getName() != null && !principal.getName().isBlank()) {
+            userRepository.findByUsername(principal.getName()).ifPresent(user -> {
+                senderIdHolder[0] = user.getId();
+                message.put("from", String.valueOf(user.getId()));
+                if ("offer".equals(String.valueOf(message.get("type")))) {
+                    message.putIfAbsent("fromName", user.getName() != null ? user.getName() : user.getUsername());
+                    message.putIfAbsent("fromAvatar", user.getUrlImage());
+                }
+            });
+        } else {
+            Object from = message.get("from");
+            if (from != null) {
+                try {
+                    senderIdHolder[0] = Integer.parseInt(String.valueOf(from));
+                } catch (NumberFormatException ignored) {
+                }
+            }
+        }
+
+        try {
+            Object from = message.get("from");
+            callHistoryService.recordGroupSignal(message, from != null ? String.valueOf(from) : null, groupId);
+        } catch (Exception ignored) {
+            // Do not block signaling if history persistence fails.
+        }
+
+        Integer senderId = senderIdHolder[0];
+        groupMembersRepository.findByGroupChatId(groupId).forEach(member -> {
+            if (senderId != null && member.getUserId() == senderId) {
+                return;
+            }
+            messagingTemplate.convertAndSend("/topic/signal/" + member.getUserId(), (Object) message);
+        });
     }
 
     private String resolveUsername(ChatMessage message) {

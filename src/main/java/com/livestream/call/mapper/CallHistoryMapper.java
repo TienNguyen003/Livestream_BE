@@ -13,5 +13,6 @@ public interface CallHistoryMapper {
     @Mapping(target = "calleeId", source = "callee.id")
     @Mapping(target = "calleeName", source = "callee.name")
     @Mapping(target = "calleeAvatar", source = "callee.urlImage")
+    @Mapping(target = "participants", ignore = true)
     CallHistoryResponse toResponse(CallHistory entity);
 }

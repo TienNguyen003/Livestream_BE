@@ -13,7 +13,9 @@ import java.util.Optional;
 
 public interface CallHistoryRepository extends JpaRepository<CallHistory, Integer> {
 
-    @Query("SELECT c FROM CallHistory c WHERE c.caller.id = :userId OR c.callee.id = :userId ORDER BY c.startedAt DESC")
+    @Query(
+            value = "SELECT DISTINCT c FROM CallHistory c LEFT JOIN com.livestream.call.entity.CallParticipant p ON p.callHistory = c WHERE c.caller.id = :userId OR c.callee.id = :userId OR p.user.id = :userId ORDER BY c.startedAt DESC",
+            countQuery = "SELECT COUNT(DISTINCT c) FROM CallHistory c LEFT JOIN com.livestream.call.entity.CallParticipant p ON p.callHistory = c WHERE c.caller.id = :userId OR c.callee.id = :userId OR p.user.id = :userId")
     Page<CallHistory> findByUserId(@Param("userId") int userId, Pageable pageable);
 
     @Query("SELECT c FROM CallHistory c WHERE c.chatId = :chatId AND c.chatType = :chatType ORDER BY c.startedAt DESC")
@@ -27,4 +29,7 @@ public interface CallHistoryRepository extends JpaRepository<CallHistory, Intege
 
     @Query("SELECT c FROM CallHistory c WHERE c.status = 'RINGING' AND c.startedAt < :cutoff")
     List<CallHistory> findExpiredRinging(@Param("cutoff") LocalDateTime cutoff);
+
+    @Query("SELECT c FROM CallHistory c WHERE c.chatId = :chatId AND c.chatType = :chatType AND c.status IN ('RINGING','ACCEPTED') ORDER BY c.startedAt DESC")
+    List<CallHistory> findActiveByChat(@Param("chatId") int chatId, @Param("chatType") int chatType);
 }

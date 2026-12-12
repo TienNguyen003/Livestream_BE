@@ -1,5 +1,7 @@
 package com.livestream.groupchat.service;
 
+import com.livestream.call.entity.CallHistory;
+import com.livestream.call.repository.CallHistoryRepository;
 import com.livestream.chatmessage.dto.response.ChatMessagesResponse;
 import com.livestream.chatmessage.entity.ChatMessages;
 import com.livestream.chatmessage.mapper.ChatMessagesMapper;
@@ -37,6 +39,7 @@ public class GroupChatsService {
     UserRepository userRepository;
     ChatMessagesRepository chatMessagesRepository;
     ChatMessagesMapper chatMessagesMapper;
+    CallHistoryRepository callHistoryRepository;
 
     public GroupChatsResponse create(GroupChatsRequest request) {
         String name = resolveName(request);
@@ -146,10 +149,20 @@ public class GroupChatsService {
         GroupChatsResponse response = chatMapper.toGroupChatsResponse(chat);
         List<GroupChatMember> members = memberRepository.findByGroupChatId(chat.getId());
         List<Users> users = new ArrayList<>();
+        List<com.livestream.groupchat.dto.response.GroupMemberResponse> details = new ArrayList<>();
         for (GroupChatMember member : members) {
-            userRepository.findById(member.getUserId()).ifPresent(users::add);
+            userRepository.findById(member.getUserId()).ifPresent(u -> {
+                users.add(u);
+                details.add(com.livestream.groupchat.dto.response.GroupMemberResponse.builder()
+                        .id(u.getId())
+                        .username(u.getUsername())
+                        .urlImage(u.getUrlImage())
+                        .role(member.getRole() != null ? member.getRole() : "MEMBER")
+                        .build());
+            });
         }
         response.setMembers(users);
+        response.setMemberDetails(details);
         response.setMemberCount(users.size());
         response.setLastMessage(findLastMessage(chat.getId()));
         return response;
@@ -203,15 +216,81 @@ public class GroupChatsService {
         ChatMessages last = chatMessagesRepository
                 .findTopByChatIdAndChatTypeAndStatusOrderBySentAtDesc(chatId, 1, 1)
                 .orElse(null);
-        if (last == null) return null;
-        ChatMessagesResponse lastMessage = chatMessagesMapper.toChatMessagesResponse(last);
-        if (last.getSenderId() != null && !last.getSenderId().isBlank()) {
-            try {
-                int senderId = Integer.parseInt(last.getSenderId().trim());
-                userRepository.findById(senderId).ifPresent(lastMessage::setSender);
-            } catch (NumberFormatException ignored) {
+        ChatMessagesResponse lastMessage = null;
+        java.time.LocalDateTime lastMessageTime = null;
+        if (last != null) {
+            lastMessage = chatMessagesMapper.toChatMessagesResponse(last);
+            if (last.getSenderId() != null && !last.getSenderId().isBlank()) {
+                try {
+                    int senderId = Integer.parseInt(last.getSenderId().trim());
+                    userRepository.findById(senderId).ifPresent(lastMessage::setSender);
+                } catch (NumberFormatException ignored) {
+                }
             }
+            lastMessageTime = last.getSentAt();
+        }
+
+        CallHistory lastCall = callHistoryRepository
+                .findByChat(chatId, 1, org.springframework.data.domain.PageRequest.of(0, 1))
+                .stream()
+                .findFirst()
+                .orElse(null);
+        if (lastCall != null && lastCall.getStartedAt() != null
+                && (lastMessageTime == null || lastCall.getStartedAt().isAfter(lastMessageTime))) {
+            String label = lastCall.isVideo() ? "Cuộc gọi video" : "Cuộc gọi thoại";
+            String status = lastCall.getStatus() != null ? lastCall.getStatus() : "";
+            String text = switch (status) {
+                case "MISSED" -> label + " nhỡ";
+                case "REJECTED" -> label + " bị từ chối";
+                case "BUSY" -> label + " bận";
+                case "CANCELLED" -> label + " đã hủy";
+                case "ENDED" -> label;
+                case "ACCEPTED" -> label + " đang diễn ra";
+                case "RINGING" -> label + " đang gọi";
+                default -> label;
+            };
+            Users sender = lastCall.getCaller();
+            lastMessage = ChatMessagesResponse.builder()
+                    .id(0)
+                    .chatId(chatId)
+                    .senderId(sender != null ? String.valueOf(sender.getId()) : null)
+                    .sender(sender)
+                    .messageText(text)
+                    .sentAt(lastCall.getStartedAt())
+                    .updatedAt(lastCall.getEndedAt() != null ? lastCall.getEndedAt() : lastCall.getStartedAt())
+                    .chatType(1)
+                    .type(99)
+                    .isForward(0)
+                    .receiver_id(0)
+                    .isPined(0)
+                    .status(1)
+                    .build();
         }
         return lastMessage;
+    }
+
+    public GroupChatsResponse addMember(int groupId, int userId, String role) {
+        GroupChats chat = chatRepository.findById(groupId).orElseThrow(() -> new AppException(ErrorCode.GROUP_CHAT_NOT_FOUND));
+        memberRepository.findByGroupChatIdAndUserId(groupId, userId).orElseGet(() -> memberRepository.save(
+                GroupChatMember.builder().groupChatId(groupId).userId(userId).role(role != null ? role : "MEMBER").build()));
+        chat.setUpdatedAt(LocalDateTime.now());
+        chatRepository.save(chat);
+        return toDetailResponse(chat);
+    }
+
+    public GroupChatsResponse removeMember(int groupId, int userId) {
+        GroupChats chat = chatRepository.findById(groupId).orElseThrow(() -> new AppException(ErrorCode.GROUP_CHAT_NOT_FOUND));
+        memberRepository.findByGroupChatIdAndUserId(groupId, userId).ifPresent(memberRepository::delete);
+        chat.setUpdatedAt(LocalDateTime.now());
+        chatRepository.save(chat);
+        return toDetailResponse(chat);
+    }
+
+    public GroupChatsResponse updateMemberRole(int groupId, int userId, String role) {
+        GroupChats chat = chatRepository.findById(groupId).orElseThrow(() -> new AppException(ErrorCode.GROUP_CHAT_NOT_FOUND));
+        memberRepository.findByGroupChatIdAndUserId(groupId, userId).ifPresent(m -> { m.setRole(role); memberRepository.save(m); });
+        chat.setUpdatedAt(LocalDateTime.now());
+        chatRepository.save(chat);
+        return toDetailResponse(chat);
     }
 }

@@ -74,4 +74,22 @@ public class GroupChatsController {
                 .result("Group chat has been deleted")
                 .build();
     }
+
+    @PostMapping("/{id}/members")
+    ApiResponse<GroupChatsResponse> addMember(@PathVariable int id, @RequestBody java.util.Map<String, Object> body) {
+        int userId = Integer.parseInt(String.valueOf(body.get("userId")));
+        String role = body.get("role") != null ? String.valueOf(body.get("role")) : "MEMBER";
+        return ApiResponse.<GroupChatsResponse>builder().result(chatService.addMember(id, userId, role)).build();
+    }
+
+    @DeleteMapping("/{id}/members/{userId}")
+    ApiResponse<GroupChatsResponse> removeMember(@PathVariable int id, @PathVariable int userId) {
+        return ApiResponse.<GroupChatsResponse>builder().result(chatService.removeMember(id, userId)).build();
+    }
+
+    @PutMapping("/{id}/members/{userId}/role")
+    ApiResponse<GroupChatsResponse> updateMemberRole(@PathVariable int id, @PathVariable int userId, @RequestBody java.util.Map<String, Object> body) {
+        String role = body.get("role") != null ? String.valueOf(body.get("role")) : "MEMBER";
+        return ApiResponse.<GroupChatsResponse>builder().result(chatService.updateMemberRole(id, userId, role)).build();
+    }
 }

@@ -116,6 +116,15 @@ public class ChatMessagesService {
                 .toList();
     }
 
+    public List<ChatMessagesResponse> getPinned(long chatId, Integer chatType) {
+        return chatRepository.findPinned(chatId, chatType).stream().map(this::toResponse).toList();
+    }
+
+    public List<ChatMessagesResponse> search(long chatId, Integer chatType, String q) {
+        if (q == null || q.isBlank()) return List.of();
+        return chatRepository.searchByKeyword(chatId, chatType, q.trim()).stream().map(this::toResponse).toList();
+    }
+
     public String updatePinned(long chatId, int status, int id, int type) {
         int count = chatRepository.countMessageIsPin(chatId, status, type);
         if (count == 3 && type != 0) {
@@ -168,7 +177,7 @@ public class ChatMessagesService {
                     .chatType(chatType)
                     .lastSeenAt(time)
                     .lastTimeMessage(time)
-                    .unreadCount(0)
+                    .unreadCount(null)
                     .build());
         }
 

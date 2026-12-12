@@ -4,6 +4,7 @@ import lombok.*;
 import lombok.experimental.FieldDefaults;
 
 import java.time.LocalDateTime;
+import java.util.List;
 
 @Data
 @NoArgsConstructor
@@ -26,4 +27,5 @@ public class CallHistoryResponse {
     LocalDateTime answeredAt;
     LocalDateTime endedAt;
     Integer durationSeconds;
+    List<CallParticipantResponse> participants;
 }

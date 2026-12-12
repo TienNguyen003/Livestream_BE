@@ -22,4 +22,6 @@ public class GroupChatMember {
     int userId;
 
     int groupChatId;
+
+    String role; // ADMIN, MEMBER
 }

@@ -47,4 +47,13 @@ public class CallHistoryController {
                 .page(PaginationUtil.buildPageCustom(pageData, page))
                 .build();
     }
+
+    @GetMapping("/active")
+    ApiResponse<CallHistoryResponse> getActiveCall(
+            @RequestParam int chatId,
+            @RequestParam(defaultValue = "1") int chatType) {
+        return ApiResponse.<CallHistoryResponse>builder()
+                .result(callHistoryService.getActiveCall(chatId, chatType))
+                .build();
+    }
 }

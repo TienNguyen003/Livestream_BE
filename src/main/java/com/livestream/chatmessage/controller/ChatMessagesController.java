@@ -63,6 +63,29 @@ public class ChatMessagesController {
                 .build();
     }
 
+    @GetMapping("/pinned")
+    ApiResponse<List<ChatMessagesResponse>> getPinned(@RequestParam long chatId,
+            @RequestParam(required = false) Integer chatType) {
+        return ApiResponse.<List<ChatMessagesResponse>>builder()
+                .result(chatService.getPinned(chatId, chatType))
+                .build();
+    }
+
+    @GetMapping("/search")
+    ApiResponse<List<ChatMessagesResponse>> search(@RequestParam long chatId,
+            @RequestParam(required = false) Integer chatType,
+            @RequestParam(name = "q") String q,
+            @RequestParam(defaultValue = "1") int page,
+            @RequestParam(defaultValue = "20") int limit) {
+        List<ChatMessagesResponse> all = chatService.search(chatId, chatType, q);
+        int from = Math.max((page - 1) * limit, 0);
+        int to = Math.min(from + limit, all.size());
+        List<ChatMessagesResponse> items = from >= all.size() ? List.of() : all.subList(from, to);
+        return ApiResponse.<List<ChatMessagesResponse>>builder()
+                .result(items)
+                .build();
+    }
+
     @PutMapping()
     ApiResponse<String> update(@RequestParam String messageText, @RequestParam int id) {
         chatService.update(messageText, id);

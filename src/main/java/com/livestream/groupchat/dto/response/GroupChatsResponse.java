@@ -25,6 +25,7 @@ public class GroupChatsResponse {
     String urlImage;
 
     List<Users> members;
+    List<GroupMemberResponse> memberDetails;
     Integer memberCount;
 
     ChatMessagesResponse lastMessage;
